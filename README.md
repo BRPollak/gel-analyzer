@@ -4,15 +4,15 @@ Turn a gel photo into a labeled image for your lab notebook. Straighten and crop
 it, label samples, and optionally mark a ladder with known sizes. Analysis runs
 on your computer. Export your finished image as PNG, JPEG, TIFF, or SVG.
 
-## Download Gel Analyzer 1.0.6
+## Download Gel Analyzer
 
-**Windows and Mac are the same app version: 1.0.6**, with the same analysis
-features and export formats. Choose the installer for your computer:
+**Mac 1.0.7** improves automatic lane spacing and label placement.
+**Windows 1.0.6** remains available with the previous lane detector.
 
 | Computer | Download | Requirements |
 | --- | --- | --- |
 | Windows PC | [Download Windows installer (.exe)](https://github.com/BRPollak/gel-analyzer/releases/download/v1.0.6/Gel-Analyzer-1.0.6-Windows-x64-Setup.exe) | Windows 10 version 22H2 or Windows 11; 64-bit Intel/AMD; .NET Framework 4.8 or later |
-| Mac | [Download Mac installer (.dmg)](https://github.com/BRPollak/gel-analyzer/releases/download/v1.0.6/Gel-Analyzer-1.0.6-macOS-arm64.dmg) | Apple Silicon (M1 or later); macOS 14 or later |
+| Mac | [Download Mac 1.0.7 installer (.dmg)](https://github.com/BRPollak/gel-analyzer/releases/download/v1.0.7/Gel-Analyzer-1.0.7-macOS-arm64.dmg) | Apple Silicon (M1 or later), macOS 14 or later |
 
 > [!WARNING]
 > **The Windows installer has not yet been manually tested on a Windows 10/11 PC.**
@@ -20,7 +20,9 @@ features and export formats. Choose the installer for your computer:
 > runner; see the release notes for results. Installation and everyday use on a
 > separate Windows PC, including native save dialogs, still need manual testing.
 
-Both downloads are on the [same v1.0.6 release page](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.6).
+See the [Mac 1.0.7 release](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.7)
+or the [Windows 1.0.6 release](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.6)
+for release notes and checksums.
 This repository and its downloads are public. Anyone can download and use the
 app without a GitHub account or sign-in. After downloading, installation and
 use can work offline. You do not need Python or terminal commands to run the
@@ -71,7 +73,7 @@ computer, policy may block installation; ask your administrator for help.
 Requires an **Apple Silicon Mac (M1 or later) with macOS 14 or later**. Check
 **Apple menu → About This Mac**. Intel Macs are not supported by this installer.
 
-1. **Download** [Gel-Analyzer-1.0.6-macOS-arm64.dmg](https://github.com/BRPollak/gel-analyzer/releases/download/v1.0.6/Gel-Analyzer-1.0.6-macOS-arm64.dmg).
+1. **Download** [Gel-Analyzer-1.0.7-macOS-arm64.dmg](https://github.com/BRPollak/gel-analyzer/releases/download/v1.0.7/Gel-Analyzer-1.0.7-macOS-arm64.dmg).
 2. **Install.** Double-click the downloaded DMG, then drag **Gel Analyzer.app**
    onto **Applications** in the window that opens.
 3. **Open.** Eject the disk image in Finder. Open **Applications** and
@@ -120,8 +122,12 @@ your image and correct them before relying on the results.
 3. **Find the samples.** Click **Define wells**. Click two points spanning the
    outside edges of the first and last wells, with the guide passing through
    their centers. Enter the required **Number of wells**, including unloaded
-   wells, then click **Confirm**.
+   wells, then click **Confirm**. In version 1.0.7, Gel Analyzer uses regularly
+   spaced bands to refine faint or broken well outlines. It keeps empty lanes
+   in the count.
 4. **Check the lanes and crop.** Each lane is one sample's path through the gel.
+   Labels follow the center of each lane. Check that each center lines up with
+   its sample, especially at the ends of the row and around empty wells.
    Accept the proposed lanes with **Confirm**, or use **Adjust** to move their
    borders, delete a lane, or **Add lane**, then click **Confirm**.
    Drag the shared right edge (wells at left) or bottom edge (wells at top)
@@ -171,11 +177,20 @@ runtime while offline, the downloaded file's SmartScreen experience, and native
 save dialogs have not been manually verified. The installer should be treated
 as awaiting real-PC validation.
 
-The [v1.0.6 release notes](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.6)
-list the completed checks and remaining limits for each platform. Consult the
-release assets for validation records and checksums.
+The [Mac 1.0.7 release notes](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.7)
+and [Windows 1.0.6 release notes](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.6)
+list the completed checks and remaining limits for each platform.
 
 ## Releases
+
+### 1.0.7 (macOS)
+
+- Automatic lane detection uses the spacing of visible bands to center labels
+  more consistently when well outlines are faint, split, or merged.
+- Narrow ladder bands and single empty positions between regular lanes can
+  follow the spacing of the surrounding lanes.
+- Review and manual adjustments work as before. See the
+  [1.0.7 release notes](docs/release-1.0.7.md) for checks and limitations.
 
 ### 1.0.6
 

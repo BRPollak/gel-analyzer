@@ -558,6 +558,7 @@ def _fit_well_count(pixels: np.ndarray, points, wells, count: int, radius: int):
     missing slots to the largest remaining spacing intervals, including the
     guide endpoints. Integer cells then guarantee positive, disjoint bounds,
     even when a dense requested count requires narrowing existing outlines.
+    Return the zero-based indices of these inferred slots for refinement.
     """
     height, width = pixels.shape
     start = max(0, math.floor(points[0][1]))
@@ -573,7 +574,7 @@ def _fit_well_count(pixels: np.ndarray, points, wells, count: int, radius: int):
         selected = sorted(selected[:count], key=lambda well: well.center[1])
         warnings.append(f"Kept {count} wells to match the requested count and omitted {omitted} detected candidate(s), prioritizing stronger image evidence. Review the retained wells and lane boundaries.")
     if len(selected) == count:
-        return selected, warnings
+        return selected, warnings, frozenset()
 
     # Preserve the existing small endpoint-completion allowance. Inferred
     # positions otherwise stay within the selected guide range.
@@ -670,7 +671,7 @@ def _fit_well_count(pixels: np.ndarray, points, wells, count: int, radius: int):
     warnings.append(f"To match the requested {count} wells, {len(inferred)} position(s) were inferred from guide spacing (wells {numbers}). These positions are not confirmed by image evidence. Review every inferred well and its lane boundaries.")
     if narrowed:
         warnings.append("Some detected well boundaries were narrowed to fit the requested count without overlap. Review all well and lane boundaries.")
-    return result, warnings
+    return result, warnings, frozenset(number - 1 for number in inferred)
 
 
 def detect_wells(image: Image.Image, endpoints, *, expected_count: int,
@@ -703,12 +704,16 @@ def detect_wells(image: Image.Image, endpoints, *, expected_count: int,
     original = _detect_supported_wells(image, points)
     result = _complete_endpoints(image, points, original, radius)
     pixels = _analysis_pixels(image)
+    from .lane_evidence import guide_band_spans
+    from .lane_refinement import refine_lanes
+
+    # A split outline and a merged pair can cancel out in the count. Check
+    # band positions even on the fast path, sharing the scan with recovery.
+    bands = guide_band_spans(pixels, points, result.wells, expected_count)
     # A complete, clearly bounded set already satisfies the known count.
     # Neighbor/faint recovery cannot improve it; skip those discovery passes.
     if len(result.wells) == expected_count and not result.warnings:
-        from .lane_refinement import refine_lanes
-
-        return refine_lanes(image, result, pixels=pixels)
+        return refine_lanes(image, result, pixels=pixels, points=points, bands=bands)
     guides = _nearby_guides(points, image.size, radius)
     neighbors = tuple(_detect_supported_wells(image, guide) for guide in guides)
     selected = list(result.wells)
@@ -739,7 +744,7 @@ def detect_wells(image: Image.Image, endpoints, *, expected_count: int,
     if uncertain:
         from .regular_wells import recover_regular_wells
 
-        selected, recovery_warnings = recover_regular_wells(pixels, points, selected, expected_count)
+        selected, recovery_warnings = recover_regular_wells(pixels, points, selected, expected_count, bands=bands)
         selected = list(selected)
         if recovery_warnings and all(0 < well.bounds[0] < well.bounds[2] < image.width
                                      and 0 < well.bounds[1] < well.bounds[3] < image.height for well in selected):
@@ -748,11 +753,9 @@ def detect_wells(image: Image.Image, endpoints, *, expected_count: int,
     selected, joined = _join_count_fragments(selected, expected_count)
     if joined:
         warnings.append("The expected lane count helped join short well fragments. Review the inferred boundaries of the joined lanes.")
-    selected, count_warnings = _fit_well_count(pixels, points, selected, expected_count, radius)
+    selected, count_warnings, inferred = _fit_well_count(pixels, points, selected, expected_count, radius)
     if count_warnings:
         warnings = [warning for warning in warnings if "No wells" not in warning]
         warnings.extend(count_warnings)
     result = _result(selected, image.width, warnings)
-    from .lane_refinement import refine_lanes
-
-    return refine_lanes(image, result, pixels=pixels)
+    return refine_lanes(image, result, pixels=pixels, points=points, bands=bands, inferred_slots=inferred)

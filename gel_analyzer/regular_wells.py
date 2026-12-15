@@ -67,7 +67,7 @@ def _rim_profile(pixels, points, offset, depth, thickness):
     return np.quantile(core, 0.85, axis=1), noise / math.sqrt(2 * ry + 1)
 
 
-def recover_regular_wells(pixels, points, wells, expected_count: int):
+def recover_regular_wells(pixels, points, wells, expected_count: int, *, bands=None):
     """Remeasure merged/partial outlines inside the known-count guide cells."""
     from .lane_refinement import _crisp_caps
 
@@ -94,12 +94,21 @@ def recover_regular_wells(pixels, points, wells, expected_count: int):
     from .lane_evidence import downstream_spans, well_depth_profile
 
     measured_depth = well_depth_profile(pixels, points, [well.bounds[1::2] for well in anchors])
+    if measured_depth is not None and measured_depth[1] - measured_depth[0] > depth * 1.5:
+        # The aggregate profile can pick up a second, unrelated edge far
+        # downstream. A large extension is useful for a single visible wall,
+        # but should not override repeated outlines straddling the guide.
+        centered = sum(abs(well.center[0] - _guide_x(points, well.center[1]))
+                       < (well.bounds[2] - well.bounds[0]) * 0.25 for well in anchors)
+        if centered >= len(anchors) * 0.6:
+            measured_depth = None
     if measured_depth is not None:
         left_offset, right_offset = measured_depth
         depth = right_offset - left_offset
         offset = (left_offset + right_offset) / 2
     profile, noise = _rim_profile(pixels, points, offset, depth, thickness)
-    bands = downstream_spans(pixels, points, depth, thickness)
+    if bands is None:
+        bands = downstream_spans(pixels, points, depth, thickness)
     selected = []
     used_bands = False
     changed = False
