@@ -120,8 +120,12 @@ your image and correct them before relying on the results.
 3. **Find the samples.** Click **Define wells**. Click two points spanning the
    outside edges of the first and last wells, with the guide passing through
    their centers. Enter the required **Number of wells**, including unloaded
-   wells, then click **Confirm**.
+   wells, then click **Confirm**. In version 1.0.7, Gel Analyzer uses regularly
+   spaced bands to refine faint or broken well outlines. It keeps empty lanes
+   in the count.
 4. **Check the lanes and crop.** Each lane is one sample's path through the gel.
+   Labels follow the center of each lane. Check that each center lines up with
+   its sample, especially at the ends of the row and around empty wells.
    Accept the proposed lanes with **Confirm**, or use **Adjust** to move their
    borders, delete a lane, or **Add lane**, then click **Confirm**.
    Drag the shared right edge (wells at left) or bottom edge (wells at top)
@@ -176,6 +180,15 @@ list the completed checks and remaining limits for each platform. Consult the
 release assets for validation records and checksums.
 
 ## Releases
+
+### 1.0.7 (source)
+
+- Automatic lane detection uses the spacing of visible bands to center labels
+  more consistently when well outlines are faint, split, or merged.
+- Narrow ladder bands and single empty positions between regular lanes can
+  follow the spacing of the surrounding lanes.
+- Review and manual adjustments work as before. See the
+  [1.0.7 release notes](docs/release-1.0.7.md) for checks and limitations.
 
 ### 1.0.6
 

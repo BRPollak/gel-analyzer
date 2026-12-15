@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from .wells import _bridge, _runs, _smooth
+from .wells import _bridge, _extended_guide, _runs, _smooth
 
 
 def well_depth_profile(
@@ -102,6 +102,47 @@ def well_depth_profile(
     return left, right
 
 
+def band_signal(strip: np.ndarray, radius: int, sigma: float) -> tuple[np.ndarray, np.ndarray]:
+    """Return local contrast and a mask requiring three adjacent signal pixels."""
+    noise = max(0.3, float(np.median(np.abs(np.diff(strip, axis=1))) / 0.954))
+    # Reuse the padded strip for the running sum. The extra left column is
+    # subtracted out, leaving a centered window even at the image borders.
+    sums = np.pad(strip, ((0, 0), (radius + 1, radius)), mode="edge")
+    np.cumsum(sums, axis=1, out=sums)
+    window = 2 * radius + 1
+    residual = sums[:, window:] - sums[:, :-window]
+    del sums
+    residual /= window
+    np.subtract(strip, residual, out=residual)
+    # Smooth signed contrast before taking its magnitude. Reuse the
+    # temporary array so scanning a full gel costs less peak memory.
+    padded = np.pad(residual, 1, mode="edge")
+    rows, cols = strip.shape
+    residual.fill(0)
+    for dy in range(3):
+        for dx in range(3):
+            residual += padded[dy:dy + rows, dx:dx + cols]
+    np.abs(residual, out=residual)
+    residual /= 9
+    threshold = max(noise * sigma, float(np.max(np.abs(strip))) * 1e-9, 1e-9)
+    signal = residual > threshold
+    return residual, signal[:, :-2] & signal[:, 1:-1] & signal[:, 2:]
+
+
+def guide_band_spans(pixels: np.ndarray, points, wells, count: int) -> list[tuple[int, int]]:
+    """Measure bands before any guessed well borders can truncate them."""
+    spacing = (points[1][1] - points[0][1]) / count
+    if count < 2 or spacing < 8:
+        return []
+    depths = [well.bounds[2] - well.bounds[0] for well in wells]
+    depth = float(np.median(depths)) if depths else spacing * 0.3
+    # A click just inside the outer rim should not look like a band edge.
+    # Only centers in the original selection can vote for the layout.
+    extended = _extended_guide(points, pixels.shape[::-1], round(spacing * 0.2))
+    spans = downstream_spans(pixels, extended, depth, spacing * 0.75)
+    return [(a, b) for a, b in spans if points[0][1] <= (a + b) / 2 <= points[1][1]]
+
+
 def downstream_spans(
     pixels: np.ndarray, points, depth: float, thickness: float,
 ) -> list[tuple[int, int]]:
@@ -125,18 +166,8 @@ def downstream_spans(
         return []
     stride = max(1, (end - start) // 1600)
     strip = np.asarray(pixels[low:high, start:end:stride], dtype=float)
-    noise = max(0.3, float(np.median(np.abs(np.diff(strip, axis=1))) / 0.954))
     radius = max(5, min(strip.shape[1] // 4, round(depth * 1.5 / stride)))
-    padded = np.pad(strip, ((0, 0), (radius, radius)), mode="edge")
-    sums = np.pad(np.cumsum(padded, axis=1), ((0, 0), (1, 0)))
-    background = (sums[:, 2 * radius + 1:] - sums[:, :-2 * radius - 1]) / (2 * radius + 1)
-    residual = strip - background
-    padded = np.pad(residual, ((1, 1), (1, 1)), mode="edge")
-    coherent = sum(padded[dy:dy + strip.shape[0], dx:dx + strip.shape[1]]
-                   for dy in range(3) for dx in range(3)) / 9
-    threshold = max(noise * 4.5, float(np.max(np.abs(strip))) * 1e-9, 1e-9)
-    signal = np.abs(coherent) > threshold
-    adjacent = signal[:, :-2] & signal[:, 1:-1] & signal[:, 2:]
+    contrast, adjacent = band_signal(strip, radius, sigma=4.5)
     minimum = max(5, round(thickness * 0.30))
     maximum = max(minimum, round(thickness * 1.65))
     gap = max(1, min(3, round(thickness * 0.025)))
@@ -179,15 +210,31 @@ def downstream_spans(
 
     spans = []
     for group in groups:
-        columns = sorted({member[2] for member in group["members"]})
-        longest = run = 1
-        for previous, current in zip(columns, columns[1:]):
-            run = run + 1 if current == previous + 1 else 1
-            longest = max(longest, run)
-        if longest < 3:
+        if len(group["members"]) < 3:
             continue
-        top = low + round(group["top"])
-        bottom = low + round(group["bottom"])
+        # Local background subtraction leaves a faint halo on both sides of
+        # a band. Its many columns must not outvote the few columns of the
+        # band itself. Compare strengths within this lane, never across lanes.
+        members = sorted(group["members"], key=lambda item: item[2])
+        profiles = [contrast[a:b, column + 1] for a, b, column in members]
+        strengths = [float(profile.mean()) for profile in profiles]
+        cutoff = max(strengths) * 0.4
+        # Measure each contiguous band separately. A broad band in a ladder
+        # must survive even when every other band in that lane is narrower.
+        runs = []
+        last = -2
+        for (a, _, column), profile, strength in zip(members, profiles, strengths):
+            if strength >= cutoff:
+                if column > last + 1:
+                    runs.append([])
+                core = np.flatnonzero(profile >= strength * 0.25)
+                runs[-1].append((a + core[0], a + core[-1] + 1))
+                last = column
+        edges = [np.median(run, axis=0) for run in runs if len(run) >= 3]
+        if not edges:
+            continue
+        top = low + round(min(a for a, _ in edges))
+        bottom = low + round(max(b for _, b in edges))
         if top < bottom:
             spans.append((int(top), int(bottom)))
     return sorted(set(spans))
