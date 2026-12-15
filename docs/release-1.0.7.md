@@ -1,7 +1,20 @@
-# Gel Analyzer 1.0.7
+# Gel Analyzer 1.0.7 for macOS
 
-This source update improves automatic lane placement after you draw the well
+This update improves automatic lane placement after you draw the well
 guide and enter the number of wells. Include empty wells in the count.
+
+## Download and update
+
+[Download Gel Analyzer 1.0.7 for Mac](https://github.com/BRPollak/gel-analyzer/releases/download/v1.0.7/Gel-Analyzer-1.0.7-macOS-arm64.dmg)
+for Apple Silicon (M1 or later) running macOS 14 or later. Export any work
+in progress and quit Gel Analyzer. Open the disk image, drag **Gel Analyzer**
+to **Applications**, then choose **Replace**. Eject the disk image and open
+the app from Applications.
+
+The app uses an ad hoc signature and has no Apple notarization. See the
+[Mac installation guide](https://github.com/BRPollak/gel-analyzer#install-on-mac)
+for first-launch instructions. Windows users can continue to download
+[version 1.0.6](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.6).
 
 ## Lane placement
 
@@ -23,5 +36,5 @@ shifts, merged outlines, partial selections, empty positions, and ladder
 placement. An optional local test compares seven lanes against manually
 adjusted borders. The test images are kept out of the repository.
 
-The installer links in the README point to the published 1.0.6 downloads.
-The 1.0.7 source changes do not update those installers.
+See the [1.0.7 release page](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.7)
+for Mac build checks and SHA-256 checksums.
