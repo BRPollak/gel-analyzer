@@ -4,6 +4,7 @@ from copy import deepcopy
 import ctypes
 from pathlib import Path
 import threading
+from unittest.mock import Mock
 
 import pytest
 from PIL import Image
@@ -15,6 +16,19 @@ POLICY = r"SOFTWARE\Policies\Microsoft\Edge\WebView2"
 ARGUMENTS = POLICY + r"\AdditionalBrowserArguments"
 PROFILE = POLICY + r"\UserDataFolder"
 APPLICATION = "Gel Analyzer.exe"
+
+
+def test_webview_page_uses_existing_page_without_waiting():
+    page = object()
+    context = Mock(pages=[page])
+    assert smoke_windows.webview_page(Mock(contexts=[context])) is page
+    context.wait_for_event.assert_not_called()
+
+
+def test_webview_page_waits_when_inspection_starts_before_first_page():
+    context = Mock(pages=[])
+    assert smoke_windows.webview_page(Mock(contexts=[context])) is context.wait_for_event.return_value
+    context.wait_for_event.assert_called_once_with("page", timeout=60_000)
 
 
 class RegistryKey:

@@ -912,6 +912,16 @@ def native_smoke(executable: Path, output: Path, *, force: bool) -> dict:
         shutil.rmtree(profile, ignore_errors=True)
 
 
+def webview_page(browser):
+    """WebView2 can accept a CDP connection before creating its first page."""
+    contexts = browser.contexts
+    assert contexts, "WebView2 has no browser context"
+    for context in contexts:
+        if context.pages:
+            return context.pages[0]
+    return contexts[0].wait_for_event("page", timeout=60_000)
+
+
 def _native_smoke(executable: Path, logs: Path, debug_port: int,
                   environment: dict[str, str], *, force: bool) -> dict:
     import psutil
@@ -997,9 +1007,7 @@ def _native_smoke(executable: Path, logs: Path, debug_port: int,
             # Preserve the host's download policy and real Save As dialogs.
             # The default CDP attachment otherwise enables allowAndName.
             browser = playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{debug_port}", no_defaults=True)
-            pages = [page for context in browser.contexts for page in context.pages]
-            assert pages, "WebView2 has no inspectable page"
-            native_page = pages[0]
+            native_page = webview_page(browser)
             native_page.set_default_timeout(45_000)
             native_page.wait_for_url(url + "**", timeout=60_000)
             expect(native_page.get_by_role("heading", name="Agarose Gel Analyzer")).to_be_visible(timeout=45_000)
