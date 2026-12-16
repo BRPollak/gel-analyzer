@@ -6,23 +6,21 @@ on your computer. Export your finished image as PNG, JPEG, TIFF, or SVG.
 
 ## Download Gel Analyzer
 
-**Mac 1.0.7** improves automatic lane spacing and label placement.
-**Windows 1.0.6** remains available with the previous lane detector.
+**Gel Analyzer 1.0.7** improves automatic lane spacing and label placement
+on both Windows and Mac.
 
 | Computer | Download | Requirements |
 | --- | --- | --- |
-| Windows PC | [Download Windows installer (.exe)](https://github.com/BRPollak/gel-analyzer/releases/download/v1.0.6/Gel-Analyzer-1.0.6-Windows-x64-Setup.exe) | Windows 10 version 22H2 or Windows 11; 64-bit Intel/AMD; .NET Framework 4.8 or later |
+| Windows PC | [Download Windows 1.0.7 installer (.exe)](https://github.com/BRPollak/gel-analyzer/releases/download/v1.0.7/Gel-Analyzer-1.0.7-Windows-x64-Setup.exe) | Windows 10 version 22H2 or Windows 11, 64-bit Intel/AMD, .NET Framework 4.8 or later |
 | Mac | [Download Mac 1.0.7 installer (.dmg)](https://github.com/BRPollak/gel-analyzer/releases/download/v1.0.7/Gel-Analyzer-1.0.7-macOS-arm64.dmg) | Apple Silicon (M1 or later), macOS 14 or later |
 
 > [!WARNING]
 > **The Windows installer has not yet been manually tested on a Windows 10/11 PC.**
-> Automated build, installation, and app checks run on GitHub's Windows Server
-> runner; see the release notes for results. Installation and everyday use on a
-> separate Windows PC, including native save dialogs, still need manual testing.
+> Automated installation and app checks run on Windows Server 2022 and 2025.
+> See [Testing status](#testing-status) for details.
 
-See the [Mac 1.0.7 release](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.7)
-or the [Windows 1.0.6 release](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.6)
-for release notes and checksums.
+See the [1.0.7 release](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.7)
+for release notes and SHA-256 checksums for both platforms.
 This repository and its downloads are public. Anyone can download and use the
 app without a GitHub account or sign-in. After downloading, installation and
 use can work offline. You do not need Python or terminal commands to run the
@@ -33,11 +31,11 @@ installed app.
 
 ## Install on Windows
 
-**Manual Windows PC testing is still pending; see the notice above.**
+**Manual Windows PC testing is still pending.** See the notice above.
 Windows on ARM and 32-bit Windows are not supported. The required .NET Framework
 4.8 or later is included with the supported Windows versions.
 
-1. **Download** [Gel-Analyzer-1.0.6-Windows-x64-Setup.exe](https://github.com/BRPollak/gel-analyzer/releases/download/v1.0.6/Gel-Analyzer-1.0.6-Windows-x64-Setup.exe).
+1. **Download** [Gel-Analyzer-1.0.7-Windows-x64-Setup.exe](https://github.com/BRPollak/gel-analyzer/releases/download/v1.0.7/Gel-Analyzer-1.0.7-Windows-x64-Setup.exe).
    If you use the release page instead, find this exact file under **Assets**.
    You only need the `.exe`; the source-code ZIP and validation files are for developers.
 2. **Install.** Double-click the downloaded file and follow the setup prompts.
@@ -168,22 +166,18 @@ your image and correct them before relying on the results.
 
 ## Testing status
 
-**Windows manual testing is pending.** The automated suite checks installation,
-reinstallation, a simulated upgrade, shortcuts, uninstall, native-window startup,
-backend cleanup, synthetic image uploads, interactive controls, and exports
-on GitHub's Windows Server runner. See the release notes for the current build
-results. A clean Windows 10/11 PC, installation without an existing WebView2
-runtime while offline, the downloaded file's SmartScreen experience, and native
-save dialogs have not been manually verified. The installer should be treated
-as awaiting real-PC validation.
+Automated tests on Windows Server 2022 and 2025 cover installation, shortcuts,
+reinstallation, startup, native Open and Save dialogs, annotation, exports,
+shutdown, and uninstall. The 2022 tests also cover a simulated upgrade.
+Manual testing on a Windows 10/11 PC, offline setup without an existing
+WebView2 runtime, and SmartScreen behavior after download remain unverified.
 
-The [Mac 1.0.7 release notes](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.7)
-and [Windows 1.0.6 release notes](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.6)
+The [1.0.7 release notes](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.7)
 list the completed checks and remaining limits for each platform.
 
 ## Releases
 
-### 1.0.7 (macOS)
+### 1.0.7 (Windows and macOS)
 
 - Automatic lane detection uses the spacing of visible bands to center labels
   more consistently when well outlines are faint, split, or merged.

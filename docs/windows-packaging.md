@@ -1,7 +1,7 @@
 # Windows packaging and verification
 
-Gel Analyzer 1.0.3 is available for both Windows and macOS in the
-[same release](https://github.com/BRPollak/gel-analyzer/releases/tag/v1.0.3).
+Download the Windows and macOS installers from the
+[latest release](https://github.com/BRPollak/gel-analyzer/releases/latest).
 **The Windows installer has not yet been manually tested on a Windows 10/11 PC.**
 The automated checks below do not replace that outstanding validation.
 For ordinary installation, see the [README](../README.md#install-on-windows).
@@ -65,7 +65,8 @@ uv run --locked --group desktop --group build --group test-smoke pytest -q
 $tests = Get-ChildItem tests -Filter "*.mjs" | ForEach-Object { $_.FullName }
 node --test $tests
 uv run --locked --group desktop --group build --group test-smoke python scripts/smoke_windows.py --exe "dist/windows/Gel Analyzer/Gel Analyzer.exe" --output "build/windows/smoke"
-./scripts/test_windows_installer.ps1 -Installer "dist/windows/Gel-Analyzer-1.0.3-Windows-x64-Setup.exe" -Version 1.0.3 -OutputDirectory "build/windows/installer-tests"
+$version = .venv/Scripts/python.exe -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])"
+./scripts/test_windows_installer.ps1 -Installer "dist/windows/Gel-Analyzer-$version-Windows-x64-Setup.exe" -Version $version -OutputDirectory "build/windows/installer-tests"
 ```
 
 The installer test installs and removes Gel Analyzer for the current Windows
@@ -78,10 +79,10 @@ machine policies for the debugging port and test profile, then restores them.
 This uses Microsoft's supported mechanism for elevated WebView2 hosts; normal
 application launches do not enable debugging.
 
-CI also compiles an installer fixture with the same payload but version 1.0.2,
-then upgrades it to 1.0.3. This verifies versioned installer replacement and
-uninstall registration; it is not a historical Windows release. Pass this
-fixture through `-PreviousInstaller` to reproduce that test.
+On Windows Server 2022, CI also packages the current app as version 1.0.2
+and upgrades it to the release version. This simulated upgrade verifies
+installer replacement and uninstall registration. Pass this fixture through
+`-PreviousInstaller` to reproduce that test.
 
 The hosted Windows Server runner is not a clean Windows 10/11 end-user PC.
 Release notes must distinguish automated results from independent standard-user,
@@ -90,8 +91,17 @@ native save-dialog testing.
 
 ## Release
 
-After all three workflow jobs pass on the release commit, download the
-`windows-installer`, `windows-unit-tests`, and `windows-validation` artifacts. Verify the installer
-against `SHA256SUMS-windows.txt`. Publish the installer, checksums, and validation
-records with the version tag matching `pyproject.toml`, using the release notes
-in `docs/release-<version>.md`. Do not replace existing macOS release assets.
+Before publishing, confirm that the release build, both Windows source suites,
+installed app checks on Windows Server 2022 and 2025, and macOS regression
+checks all pass. If a test needs correction, use the workflow's
+`reuse_installer_run_id` input to validate the same installer on both runners.
+Keep the results from the original build and the follow-up run.
+
+Download `windows-installer`, `windows-unit-tests`, `windows-unit-tests-2025`,
+`windows-validation`, and `windows-validation-2025`. For a follow-up run, also
+download both `native-validation-windows-*` artifacts. Verify the installer
+against `SHA256SUMS-windows.txt` and the build report.
+
+Publish the installer, validation archive, and checksums for both files under
+the tag matching `pyproject.toml`. Use `docs/release-<version>.md` for release
+notes. Preserve any existing macOS assets.
